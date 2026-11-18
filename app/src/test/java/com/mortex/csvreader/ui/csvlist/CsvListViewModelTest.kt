@@ -48,7 +48,7 @@ class CsvListViewModelTest {
         advanceUntilIdle()
 
         val content = viewModel.uiState.value as CsvListUiState.Content
-        assertThat(content.items.map { it.title }).containsExactly("Theo", "Fiona").inOrder()
+        assertThat(content.items.map { it.fields.first().value }).containsExactly("Theo", "Fiona").inOrder()
     }
 
     @Test

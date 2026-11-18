@@ -22,15 +22,13 @@ class CsvListUiMapper @Inject constructor(private val locale: Locale) {
     fun toUiState(table: CsvTable): CsvListUiState {
         if (table.columns.isEmpty() || table.rows.isEmpty()) return CsvListUiState.Empty
 
-        val titleIndex = table.columns.indexOfFirst { it.type == ColumnType.TEXT }.coerceAtLeast(0)
         val imageIndex = table.columns.indexOfFirst { it.type == ColumnType.IMAGE_URL }
-        val fieldIndices = table.columns.indices.filter { it != titleIndex && it != imageIndex }
+        val fieldIndices = table.columns.indices.filter { it != imageIndex }
         val formatters = table.columns.indices.map { index -> cellFormatter(table, index) }
 
         val items = table.rows.mapIndexed { rowIndex, cells ->
             CsvItemUi(
                 id = rowIndex,
-                title = formatters[titleIndex](cells[titleIndex]),
                 imageUrl = (cells.getOrNull(imageIndex) as? CellValue.Text)?.value,
                 fields = fieldIndices.map { index ->
                     CsvFieldUi(label = table.columns[index].name, value = formatters[index](cells[index]))

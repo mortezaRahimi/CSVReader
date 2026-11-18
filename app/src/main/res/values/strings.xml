@@ -1,5 +1,8 @@
 <resources>
-    <string name="app_name">CSVReader</string>
+    <string name="app_name">CSV Reader</string>
+    <string name="empty_file">This file has no rows to show.</string>
+    <string name="retry">Try again</string>
+    <string name="field_label">%1$s:</string>
     <string name="error_network">Couldn\'t download the file. Check your internet connection and try again.</string>
     <string name="error_server">The server couldn\'t provide the file (error %1$d). Please try again later.</string>
     <string name="error_malformed_file">The file isn\'t valid CSV. The problem starts on line %1$d.</string>

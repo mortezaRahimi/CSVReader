@@ -45,9 +45,9 @@ class CsvListUiMapperTest {
                 items = listOf(
                     CsvItemUi(
                         id = 0,
-                        title = "Theo",
                         imageUrl = "https://api.multiavatar.com/2cdf5db9b4dee297b7.png",
                         fields = listOf(
+                            CsvFieldUi(label = "First name", value = "Theo"),
                             CsvFieldUi(label = "Sur name", value = "Jansen"),
                             CsvFieldUi(label = "Issue count", value = "5"),
                             CsvFieldUi(label = "Date of birth", value = "Jan 2, 1978")
@@ -71,8 +71,8 @@ class CsvListUiMapperTest {
     @Test
     fun `formats integers with locale grouping`() {
         val table = CsvTable(
-            columns = listOf(Column("name", ColumnType.TEXT), Column("count", ColumnType.INTEGER)),
-            rows = listOf(listOf(CellValue.Text("a"), CellValue.Integer(1_234_567)))
+            columns = listOf(Column("count", ColumnType.INTEGER)),
+            rows = listOf(listOf(CellValue.Integer(1_234_567)))
         )
 
         assertThat(items(table).single().fields.single().value).isEqualTo("1,234,567")
@@ -82,10 +82,10 @@ class CsvListUiMapperTest {
     fun `formats dates with time when the column has a time of day`() {
         val withTime = LocalDateTime.of(2001, 4, 20, 13, 45)
         val table = CsvTable(
-            columns = listOf(Column("name", ColumnType.TEXT), Column("moment", ColumnType.DATE)),
+            columns = listOf(Column("moment", ColumnType.DATE)),
             rows = listOf(
-                listOf(CellValue.Text("a"), CellValue.Date(LocalDateTime.of(2001, 4, 19, 0, 0))),
-                listOf(CellValue.Text("b"), CellValue.Date(withTime))
+                listOf(CellValue.Date(LocalDateTime.of(2001, 4, 19, 0, 0))),
+                listOf(CellValue.Date(withTime))
             )
         )
         val dateTimeFormatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
@@ -100,10 +100,10 @@ class CsvListUiMapperTest {
     @Test
     fun `keeps date only format when the column also has empty cells`() {
         val table = CsvTable(
-            columns = listOf(Column("name", ColumnType.TEXT), Column("born", ColumnType.DATE)),
+            columns = listOf(Column("born", ColumnType.DATE)),
             rows = listOf(
-                listOf(CellValue.Text("a"), CellValue.Date(LocalDateTime.of(1978, 1, 2, 0, 0))),
-                listOf(CellValue.Text("b"), CellValue.Empty)
+                listOf(CellValue.Date(LocalDateTime.of(1978, 1, 2, 0, 0))),
+                listOf(CellValue.Empty)
             )
         )
 
@@ -117,23 +117,24 @@ class CsvListUiMapperTest {
             rows = listOf(listOf(CellValue.Empty, CellValue.Empty))
         )
 
-        val item = items(table).single()
-
-        assertThat(item.title).isEqualTo("—")
-        assertThat(item.fields.single().value).isEqualTo("—")
+        assertThat(items(table).single().fields.map { it.value }).containsExactly("—", "—")
     }
 
     @Test
-    fun `uses first column as title when there is no text column`() {
+    fun `maps every column except the image to a field in column order`() {
         val table = CsvTable(
-            columns = listOf(Column("id", ColumnType.INTEGER), Column("count", ColumnType.INTEGER)),
-            rows = listOf(listOf(CellValue.Integer(42), CellValue.Integer(7)))
+            columns = listOf(
+                Column("id", ColumnType.INTEGER),
+                Column("avatar", ColumnType.IMAGE_URL),
+                Column("name", ColumnType.TEXT)
+            ),
+            rows = listOf(listOf(CellValue.Integer(42), CellValue.Text("https://x.nl/a.png"), CellValue.Text("Theo")))
         )
 
-        val item = items(table).single()
-
-        assertThat(item.title).isEqualTo("42")
-        assertThat(item.fields).containsExactly(CsvFieldUi(label = "count", value = "7"))
+        assertThat(items(table).single().fields).containsExactly(
+            CsvFieldUi(label = "id", value = "42"),
+            CsvFieldUi(label = "name", value = "Theo")
+        ).inOrder()
     }
 
     @Test
@@ -154,7 +155,7 @@ class CsvListUiMapperTest {
         val item = items(table).single()
 
         assertThat(item.imageUrl).isNull()
-        assertThat(item.fields).isEmpty()
+        assertThat(item.fields).containsExactly(CsvFieldUi(label = "name", value = "a"))
     }
 
     @Test
@@ -177,7 +178,10 @@ class CsvListUiMapperTest {
         val item = items(table).single()
 
         assertThat(item.imageUrl).isEqualTo("https://x.nl/a.png")
-        assertThat(item.fields).containsExactly(CsvFieldUi(label = "banner", value = "https://x.nl/b.png"))
+        assertThat(item.fields).containsExactly(
+            CsvFieldUi(label = "name", value = "a"),
+            CsvFieldUi(label = "banner", value = "https://x.nl/b.png")
+        ).inOrder()
     }
 
     @Test
