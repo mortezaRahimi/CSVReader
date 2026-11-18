@@ -10,15 +10,25 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.chrono.IsoChronology
+import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.DateTimeParseException
+import java.time.format.ResolverStyle
+import java.time.temporal.TemporalQuery
 import javax.inject.Inject
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 class CsvTypeConverter @Inject constructor(private val zone: ZoneId) {
 
-    fun convert(header: List<String>, rows: List<List<String>>): CsvTable {
+    suspend fun convert(header: List<String>, rows: List<List<String>>): CsvTable {
         require(rows.all { it.size == header.size }) { "Every row must have ${header.size} fields" }
 
-        val convertedColumns = header.indices.map { index -> convertColumn(rows.map { it[index] }) }
+        val convertedColumns = header.indices.map { index ->
+            currentCoroutineContext().ensureActive()
+            convertColumn(rows.map { it[index] })
+        }
         val columns = header.zip(convertedColumns) { name, converted -> Column(name, converted.type) }
         val tableRows = rows.indices.map { rowIndex -> convertedColumns.map { it.cells[rowIndex] } }
         return CsvTable(columns, tableRows)
@@ -63,15 +73,17 @@ class CsvTypeConverter @Inject constructor(private val zone: ZoneId) {
         } else {
             value
         }
-        return parseOrNull { LocalDate.parse(isoValue).atStartOfDay() }
-            ?: parseOrNull { LocalDateTime.parse(isoValue) }
-            ?: parseOrNull { OffsetDateTime.parse(isoValue).atZoneSameInstant(zone).toLocalDateTime() }
-    }
-
-    private inline fun parseOrNull(parse: () -> LocalDateTime): LocalDateTime? = try {
-        parse()
-    } catch (_: DateTimeParseException) {
-        null
+        val parsed = try {
+            ISO_DATE_OR_DATE_TIME.parseBest(isoValue, OFFSET_DATE_TIME, LOCAL_DATE_TIME, LOCAL_DATE)
+        } catch (_: DateTimeParseException) {
+            return null
+        }
+        return when (parsed) {
+            is OffsetDateTime -> parsed.atZoneSameInstant(zone).toLocalDateTime()
+            is LocalDateTime -> parsed
+            is LocalDate -> parsed.atStartOfDay()
+            else -> null
+        }
     }
 
     private fun isImageUrl(value: String): Boolean {
@@ -91,5 +103,20 @@ class CsvTypeConverter @Inject constructor(private val zone: ZoneId) {
         const val ISO_DATE_LENGTH = 10
         val WEB_SCHEMES = setOf("http", "https")
         val IMAGE_EXTENSIONS = setOf("png", "jpg", "jpeg", "gif", "webp", "bmp")
+        val OFFSET_DATE_TIME = TemporalQuery(OffsetDateTime::from)
+        val LOCAL_DATE_TIME = TemporalQuery(LocalDateTime::from)
+        val LOCAL_DATE = TemporalQuery(LocalDate::from)
+        val ISO_DATE_OR_DATE_TIME: DateTimeFormatter = DateTimeFormatterBuilder()
+            .parseCaseInsensitive()
+            .append(DateTimeFormatter.ISO_LOCAL_DATE)
+            .optionalStart()
+            .appendLiteral('T')
+            .append(DateTimeFormatter.ISO_LOCAL_TIME)
+            .optionalStart()
+            .parseLenient()
+            .appendOffsetId()
+            .toFormatter()
+            .withResolverStyle(ResolverStyle.STRICT)
+            .withChronology(IsoChronology.INSTANCE)
     }
 }

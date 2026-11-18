@@ -7,8 +7,8 @@ import javax.inject.Inject
 class CsvParser @Inject constructor() {
 
     fun parse(reader: Reader): CsvDocument {
-        val input = reader as? BufferedReader ?: BufferedReader(reader, SAMPLE_SIZE)
-        val delimiter = CsvDelimiterDetector.detect(input.peek(SAMPLE_SIZE))
+        val input = reader as? BufferedReader ?: BufferedReader(reader)
+        val delimiter = CsvDelimiterDetector.detect(input.peek(DELIMITER_SAMPLE_LENGTH))
         val recordReader = CsvRecordReader(input, delimiter)
 
         val header = recordReader.nextRecord() ?: return CsvDocument(header = emptyList(), rows = emptyList())
@@ -40,6 +40,6 @@ class CsvParser @Inject constructor() {
     }
 
     private companion object {
-        const val SAMPLE_SIZE = 8 * 1024
+        const val DELIMITER_SAMPLE_LENGTH = 8 * 1024
     }
 }
