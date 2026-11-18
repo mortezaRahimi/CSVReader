@@ -3,7 +3,7 @@ package com.mortex.csvreader.ui.csvlist
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -59,7 +59,7 @@ class CsvListScreenTest {
     }
 
     @Test
-    fun showsTitleAndLabelledFieldsOfEachItem() {
+    fun showsLabelledFieldsOfEachItem() {
         setScreen(CsvListUiState.Content(listOf(theo, fiona)))
 
         composeRule.onNodeWithText("Theo").assertIsDisplayed()
