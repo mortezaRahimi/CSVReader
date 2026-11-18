@@ -2,13 +2,10 @@ package com.mortex.csvreader.data
 
 import com.google.common.truth.Truth.assertThat
 import com.mortex.csvreader.data.csv.CsvParser
-import com.mortex.csvreader.domain.CsvTypeConverter
-import com.mortex.csvreader.domain.model.CellValue
-import com.mortex.csvreader.domain.model.ColumnType
-import com.mortex.csvreader.domain.model.CsvLoadResult
+import com.mortex.csvreader.domain.model.CsvLoadError
+import com.mortex.csvreader.domain.model.LoadResult
+import com.mortex.csvreader.domain.model.RawCsv
 import java.net.InetAddress
-import java.time.LocalDateTime
-import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
@@ -44,29 +41,32 @@ class NetworkCsvRepositoryTest {
     }
 
     @Test
-    fun `downloads and converts the assignment sample file`() = runTest {
+    fun `downloads and parses the assignment sample file`() = runTest {
         server.enqueue(MockResponse.Builder().body(readResource("issues.csv")).build())
 
-        val result = repository().loadTable()
+        val result = repository().loadCsv()
 
-        assertThat(result).isInstanceOf(CsvLoadResult.Success::class.java)
-        val table = (result as CsvLoadResult.Success).table
-        assertThat(table.columns.map { it.type }).containsExactly(
-            ColumnType.TEXT,
-            ColumnType.TEXT,
-            ColumnType.INTEGER,
-            ColumnType.DATE,
-            ColumnType.IMAGE_URL
-        ).inOrder()
-        assertThat(table.rows).hasSize(3)
-        assertThat(table.rows.last()[3]).isEqualTo(CellValue.Date(LocalDateTime.of(2001, 4, 20, 0, 0)))
+        assertThat(result).isInstanceOf(LoadResult.Success::class.java)
+        val raw = (result as LoadResult.Success).value
+        assertThat(raw.header)
+            .containsExactly("First name", "Sur name", "Issue count", "Date of birth", "avatar").inOrder()
+        assertThat(raw.rows).hasSize(3)
+        assertThat(raw.rows.last())
+            .containsExactly(
+                "Petra",
+                "Boersma",
+                "1",
+                "2001-04-20T00:00:00",
+                "https://api.multiavatar.com/2672c49d6099f87274.png"
+            )
+            .inOrder()
     }
 
     @Test
     fun `requests the configured url`() = runTest {
         server.enqueue(MockResponse.Builder().body("a\n1").build())
 
-        repository().loadTable()
+        repository().loadCsv()
 
         assertThat(server.takeRequest().url.encodedPath).isEqualTo(CSV_PATH)
     }
@@ -80,38 +80,39 @@ class NetworkCsvRepositoryTest {
                 .build()
         )
 
-        val result = repository().loadTable() as CsvLoadResult.Success
+        val result = repository().loadCsv()
 
-        assertThat(result.table.rows.single())
-            .containsExactly(CellValue.Text("Joël"), CellValue.Text("Zürich")).inOrder()
+        assertThat(
+            result
+        ).isEqualTo(LoadResult.Success(RawCsv(listOf("naam", "stad"), listOf(listOf("Joël", "Zürich")))))
     }
 
     @Test
     fun `returns server error with status code for not found`() = runTest {
         server.enqueue(MockResponse.Builder().code(404).build())
 
-        assertThat(repository().loadTable()).isEqualTo(CsvLoadResult.ServerError(404))
+        assertThat(repository().loadCsv()).isEqualTo(LoadResult.Failure(CsvLoadError.Server(404)))
     }
 
     @Test
     fun `returns server error with status code for internal error`() = runTest {
         server.enqueue(MockResponse.Builder().code(500).body("a\n1").build())
 
-        assertThat(repository().loadTable()).isEqualTo(CsvLoadResult.ServerError(500))
+        assertThat(repository().loadCsv()).isEqualTo(LoadResult.Failure(CsvLoadError.Server(500)))
     }
 
     @Test
     fun `returns malformed file with line of the parse error`() = runTest {
         server.enqueue(MockResponse.Builder().body("a,b\n1,2\n3").build())
 
-        assertThat(repository().loadTable()).isEqualTo(CsvLoadResult.MalformedFile(line = 3))
+        assertThat(repository().loadCsv()).isEqualTo(LoadResult.Failure(CsvLoadError.MalformedFile(line = 3)))
     }
 
     @Test
     fun `returns network error when connection drops before the response`() = runTest {
         server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.ShutdownConnection).build())
 
-        assertThat(repository().loadTable()).isEqualTo(CsvLoadResult.NetworkError)
+        assertThat(repository().loadCsv()).isEqualTo(LoadResult.Failure(CsvLoadError.Network))
     }
 
     @Test
@@ -123,7 +124,7 @@ class NetworkCsvRepositoryTest {
                 .build()
         )
 
-        assertThat(repository().loadTable()).isEqualTo(CsvLoadResult.NetworkError)
+        assertThat(repository().loadCsv()).isEqualTo(LoadResult.Failure(CsvLoadError.Network))
     }
 
     @Test
@@ -131,7 +132,7 @@ class NetworkCsvRepositoryTest {
         val repository = repository()
         server.close()
 
-        assertThat(repository.loadTable()).isEqualTo(CsvLoadResult.NetworkError)
+        assertThat(repository.loadCsv()).isEqualTo(LoadResult.Failure(CsvLoadError.Network))
     }
 
     @Test
@@ -142,7 +143,7 @@ class NetworkCsvRepositoryTest {
                 .throttleBody(1, 1, TimeUnit.SECONDS)
                 .build()
         )
-        val load = async(Dispatchers.IO) { repository().loadTable() }
+        val load = async(Dispatchers.IO) { repository().loadCsv() }
         assertThat(server.takeRequest(5, TimeUnit.SECONDS)).isNotNull()
 
         val duration = measureTime { load.cancelAndJoin() }
@@ -154,8 +155,7 @@ class NetworkCsvRepositoryTest {
     private fun repository(url: HttpUrl = server.url(CSV_PATH)) = NetworkCsvRepository(
         client = client,
         url = url,
-        parser = CsvParser(),
-        converter = CsvTypeConverter(zone = ZoneOffset.UTC)
+        parser = CsvParser()
     )
 
     private fun readResource(name: String): String =

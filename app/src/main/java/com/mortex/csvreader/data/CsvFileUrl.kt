@@ -1,4 +1,4 @@
-package com.mortex.csvreader.di
+package com.mortex.csvreader.data
 
 import javax.inject.Qualifier
 

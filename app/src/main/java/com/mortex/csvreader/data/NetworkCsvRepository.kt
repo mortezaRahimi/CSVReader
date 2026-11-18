@@ -1,11 +1,12 @@
 package com.mortex.csvreader.data
 
+import com.mortex.csvreader.data.csv.CsvDocument
 import com.mortex.csvreader.data.csv.CsvParseException
 import com.mortex.csvreader.data.csv.CsvParser
-import com.mortex.csvreader.di.CsvFileUrl
 import com.mortex.csvreader.domain.CsvRepository
-import com.mortex.csvreader.domain.CsvTypeConverter
-import com.mortex.csvreader.domain.model.CsvLoadResult
+import com.mortex.csvreader.domain.model.CsvLoadError
+import com.mortex.csvreader.domain.model.LoadResult
+import com.mortex.csvreader.domain.model.RawCsv
 import java.io.IOException
 import javax.inject.Inject
 import kotlin.coroutines.resume
@@ -20,17 +21,16 @@ import okhttp3.Response
 class NetworkCsvRepository @Inject constructor(
     private val client: OkHttpClient,
     @param:CsvFileUrl private val url: HttpUrl,
-    private val parser: CsvParser,
-    private val converter: CsvTypeConverter
+    private val parser: CsvParser
 ) : CsvRepository {
 
-    override suspend fun loadTable(): CsvLoadResult = suspendCancellableCoroutine { continuation ->
+    override suspend fun loadCsv(): LoadResult<RawCsv> = suspendCancellableCoroutine { continuation ->
         val call = client.newCall(Request.Builder().url(url).build())
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(
             object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    continuation.resume(CsvLoadResult.NetworkError)
+                    continuation.resume(LoadResult.Failure(CsvLoadError.Network))
                 }
 
                 override fun onResponse(call: Call, response: Response) {
@@ -40,15 +40,16 @@ class NetworkCsvRepository @Inject constructor(
         )
     }
 
-    private fun toLoadResult(response: Response): CsvLoadResult {
-        if (!response.isSuccessful) return CsvLoadResult.ServerError(response.code)
+    private fun toLoadResult(response: Response): LoadResult<RawCsv> {
+        if (!response.isSuccessful) return LoadResult.Failure(CsvLoadError.Server(response.code))
         return try {
-            val document = response.body.charStream().use(parser::parse)
-            CsvLoadResult.Success(converter.convert(document.header, document.rows))
+            LoadResult.Success(response.body.charStream().use(parser::parse).toRawCsv())
         } catch (exception: CsvParseException) {
-            CsvLoadResult.MalformedFile(exception.line)
+            LoadResult.Failure(CsvLoadError.MalformedFile(exception.line))
         } catch (exception: IOException) {
-            CsvLoadResult.NetworkError
+            LoadResult.Failure(CsvLoadError.Network)
         }
     }
+
+    private fun CsvDocument.toRawCsv() = RawCsv(header = header, rows = rows)
 }

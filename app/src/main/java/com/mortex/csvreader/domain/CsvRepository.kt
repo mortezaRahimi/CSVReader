@@ -1,7 +1,8 @@
 package com.mortex.csvreader.domain
 
-import com.mortex.csvreader.domain.model.CsvLoadResult
+import com.mortex.csvreader.domain.model.LoadResult
+import com.mortex.csvreader.domain.model.RawCsv
 
 interface CsvRepository {
-    suspend fun loadTable(): CsvLoadResult
+    suspend fun loadCsv(): LoadResult<RawCsv>
 }

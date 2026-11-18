@@ -1,5 +1,6 @@
 package com.mortex.csvreader.di
 
+import com.mortex.csvreader.data.CsvFileUrl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
