@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">CSVReader</string>
+    <string name="error_network">Couldn\'t download the file. Check your internet connection and try again.</string>
+    <string name="error_server">The server couldn\'t provide the file (error %1$d). Please try again later.</string>
+    <string name="error_malformed_file">The file isn\'t valid CSV. The problem starts on line %1$d.</string>
 </resources>
