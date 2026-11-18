@@ -11,8 +11,9 @@ import java.time.LocalDateTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
+import javax.inject.Inject
 
-class CsvTypeConverter(private val zone: ZoneId) {
+class CsvTypeConverter @Inject constructor(private val zone: ZoneId) {
 
     fun convert(header: List<String>, rows: List<List<String>>): CsvTable {
         require(rows.all { it.size == header.size }) { "Every row must have ${header.size} fields" }

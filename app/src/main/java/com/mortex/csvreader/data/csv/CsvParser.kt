@@ -2,8 +2,9 @@ package com.mortex.csvreader.data.csv
 
 import java.io.BufferedReader
 import java.io.Reader
+import javax.inject.Inject
 
-class CsvParser {
+class CsvParser @Inject constructor() {
 
     fun parse(reader: Reader): CsvDocument {
         val input = reader as? BufferedReader ?: BufferedReader(reader, SAMPLE_SIZE)
