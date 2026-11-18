@@ -4,6 +4,7 @@ build/
 **/build/
 !gradle/wrapper/gradle-wrapper.jar
 .kotlin/
+local.properties
 
 # ---------- Android Studio / IntelliJ ----------
 *.iml
@@ -15,11 +16,6 @@ build/
 captures/
 .navigation/
 out/
-
-# ---------- Native / NDK ----------
-.externalNativeBuild/
-.cxx/
-obj/
 
 # ---------- Build outputs ----------
 *.apk
