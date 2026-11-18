@@ -1,0 +1,44 @@
+package com.mortex.csvreader.data.csv
+
+import java.io.BufferedReader
+import java.io.Reader
+
+class CsvParser {
+
+    fun parse(reader: Reader): CsvDocument {
+        val input = reader as? BufferedReader ?: BufferedReader(reader, SAMPLE_SIZE)
+        val delimiter = CsvDelimiterDetector.detect(input.peek(SAMPLE_SIZE))
+        val recordReader = CsvRecordReader(input, delimiter)
+
+        val header = recordReader.nextRecord() ?: return CsvDocument(header = emptyList(), rows = emptyList())
+        val rows = ArrayList<List<String>>()
+        while (true) {
+            val record = recordReader.nextRecord() ?: break
+            if (record.size != header.size) {
+                throw CsvParseException(
+                    recordReader.recordStartLine,
+                    "Expected ${header.size} fields but found ${record.size}"
+                )
+            }
+            rows += record
+        }
+        return CsvDocument(header, rows)
+    }
+
+    private fun BufferedReader.peek(length: Int): String {
+        mark(length)
+        val sample = CharArray(length)
+        var filled = 0
+        while (filled < length) {
+            val count = read(sample, filled, length - filled)
+            if (count < 0) break
+            filled += count
+        }
+        reset()
+        return sample.concatToString(endIndex = filled)
+    }
+
+    private companion object {
+        const val SAMPLE_SIZE = 8 * 1024
+    }
+}
