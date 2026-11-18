@@ -1,0 +1,55 @@
+# ---------- Gradle ----------
+.gradle/
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+.kotlin/
+
+# ---------- Android Studio / IntelliJ ----------
+*.iml
+*.ipr
+*.iws
+.idea/*
+!.idea/codeStyles/
+!.idea/runConfigurations/
+captures/
+.navigation/
+out/
+
+# ---------- Native / NDK ----------
+.externalNativeBuild/
+.cxx/
+obj/
+
+# ---------- Build outputs ----------
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+release/
+output-metadata.json
+
+# ---------- Logs & temp ----------
+*.log
+*.tmp
+*.swp
+*~
+hs_err_pid*
+replay_pid*
+
+# ---------- Lint / test reports ----------
+lint/intermediates/
+lint/generated/
+lint/outputs/
+lint/tmp/
+
+# ---------- OS files ----------
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
