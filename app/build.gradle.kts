@@ -49,7 +49,7 @@ android {
         warningsAsErrors = true
         abortOnError = true
         checkDependencies = true
-        // Version-bump hints are tracked manually; they must not break the build.
+        // Version-bump hints are tracked manually;
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 }
