@@ -15,7 +15,7 @@ import org.junit.Test
 
 class CsvListUiMapperTest {
 
-    private val mapper = CsvListUiMapper(locale = Locale.US)
+    private val mapper = CsvListUiMapper()
 
     @Test
     fun `maps the assignment sample row to a card`() {
@@ -38,7 +38,7 @@ class CsvListUiMapperTest {
             )
         )
 
-        val state = mapper.toUiState(table)
+        val state = mapper.toUiState(table, Locale.US)
 
         assertThat(state).isEqualTo(
             CsvListUiState.Content(
@@ -188,12 +188,12 @@ class CsvListUiMapperTest {
     fun `maps a table without rows to empty state`() {
         val table = CsvTable(columns = listOf(Column("name", ColumnType.TEXT)), rows = emptyList())
 
-        assertThat(mapper.toUiState(table)).isEqualTo(CsvListUiState.Empty)
+        assertThat(mapper.toUiState(table, Locale.US)).isEqualTo(CsvListUiState.Empty)
     }
 
     @Test
     fun `maps a table without columns to empty state`() {
-        assertThat(mapper.toUiState(CsvTable(columns = emptyList(), rows = emptyList())))
+        assertThat(mapper.toUiState(CsvTable(columns = emptyList(), rows = emptyList()), Locale.US))
             .isEqualTo(CsvListUiState.Empty)
     }
 
@@ -215,5 +215,6 @@ class CsvListUiMapperTest {
             .isEqualTo(CsvListUiState.Error(R.string.error_malformed_file, listOf(12)))
     }
 
-    private fun items(table: CsvTable): List<CsvItemUi> = (mapper.toUiState(table) as CsvListUiState.Content).items
+    private fun items(table: CsvTable): List<CsvItemUi> =
+        (mapper.toUiState(table, Locale.US) as CsvListUiState.Content).items
 }

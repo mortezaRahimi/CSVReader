@@ -88,6 +88,35 @@ class CsvListViewModelTest {
     }
 
     @Test
+    fun `waits for the locale before showing the rows`() = runTest(mainDispatcherRule.dispatcher) {
+        val viewModel = viewModel(locale = null)
+        repository.complete(LoadResult.Success(SAMPLE))
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value).isEqualTo(CsvListUiState.Loading)
+
+        viewModel.onLocaleChanged(Locale.US)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value).isInstanceOf(CsvListUiState.Content::class.java)
+    }
+
+    @Test
+    fun `reformats the rows without loading again when the locale changes`() = runTest(
+        mainDispatcherRule.dispatcher
+    ) {
+        val viewModel = viewModel()
+        repository.complete(LoadResult.Success(LARGE_COUNT))
+        advanceUntilIdle()
+        assertThat(issueCount(viewModel)).isEqualTo("1,234")
+
+        viewModel.onLocaleChanged(Locale.GERMANY)
+        advanceUntilIdle()
+
+        assertThat(issueCount(viewModel)).isEqualTo("1.234")
+        assertThat(repository.loadCount).isEqualTo(1)
+    }
+
+    @Test
     fun `retry is ignored while loading`() = runTest(mainDispatcherRule.dispatcher) {
         val viewModel = viewModel()
         runCurrent()
@@ -98,15 +127,18 @@ class CsvListViewModelTest {
         assertThat(repository.loadCount).isEqualTo(1)
     }
 
-    private fun viewModel() = CsvListViewModel(
+    private fun viewModel(locale: Locale? = Locale.US) = CsvListViewModel(
         loadCsvTable = LoadCsvTableUseCase(
             repository = repository,
             converter = CsvTypeConverter(zone = ZoneOffset.UTC),
             conversionDispatcher = mainDispatcherRule.dispatcher
         ),
-        mapper = CsvListUiMapper(locale = Locale.US),
+        mapper = CsvListUiMapper(),
         mappingDispatcher = mainDispatcherRule.dispatcher
-    )
+    ).also { viewModel -> locale?.let(viewModel::onLocaleChanged) }
+
+    private fun issueCount(viewModel: CsvListViewModel): String =
+        (viewModel.uiState.value as CsvListUiState.Content).items.single().fields.last().value
 
     private class ControllableCsvRepository : CsvRepository {
         private var pending = CompletableDeferred<LoadResult<RawCsv>>()
@@ -129,5 +161,6 @@ class CsvListViewModelTest {
             header = listOf("First name", "Issue count"),
             rows = listOf(listOf("Theo", "5"), listOf("Fiona", "7"))
         )
+        val LARGE_COUNT = RawCsv(header = listOf("First name", "Issue count"), rows = listOf(listOf("Theo", "1234")))
     }
 }

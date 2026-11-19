@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mortex.csvreader.domain.DefaultDispatcher
 import com.mortex.csvreader.domain.LoadCsvTableUseCase
+import com.mortex.csvreader.domain.model.CsvTable
 import com.mortex.csvreader.domain.model.LoadResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -26,6 +28,9 @@ class CsvListViewModel @Inject constructor(
     val uiState: StateFlow<CsvListUiState> = _uiState.asStateFlow()
 
     private var loadJob: Job? = null
+    private var mappingJob: Job? = null
+    private var table: CsvTable? = null
+    private var locale: Locale? = null
 
     init {
         load()
@@ -36,13 +41,34 @@ class CsvListViewModel @Inject constructor(
         load()
     }
 
+    fun onLocaleChanged(locale: Locale) {
+        if (locale == this.locale) return
+        this.locale = locale
+        showTable()
+    }
+
     private fun load() {
+        table = null
+        mappingJob?.cancel()
         _uiState.value = CsvListUiState.Loading
         loadJob = viewModelScope.launch {
-            _uiState.value = when (val result = loadCsvTable()) {
-                is LoadResult.Success -> withContext(mappingDispatcher) { mapper.toUiState(result.value) }
-                is LoadResult.Failure -> mapper.toErrorState(result.error)
+            when (val result = loadCsvTable()) {
+                is LoadResult.Success -> {
+                    table = result.value
+                    showTable()
+                }
+
+                is LoadResult.Failure -> _uiState.value = mapper.toErrorState(result.error)
             }
+        }
+    }
+
+    private fun showTable() {
+        val table = table ?: return
+        val locale = locale ?: return
+        mappingJob?.cancel()
+        mappingJob = viewModelScope.launch {
+            _uiState.value = withContext(mappingDispatcher) { mapper.toUiState(table, locale) }
         }
     }
 }
