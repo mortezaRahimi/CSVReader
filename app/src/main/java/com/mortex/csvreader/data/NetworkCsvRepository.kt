@@ -1,6 +1,5 @@
 package com.mortex.csvreader.data
 
-import com.mortex.csvreader.data.csv.CsvDocument
 import com.mortex.csvreader.data.csv.CsvParseException
 import com.mortex.csvreader.data.csv.CsvParser
 import com.mortex.csvreader.domain.CsvRepository
@@ -50,6 +49,4 @@ class NetworkCsvRepository @Inject constructor(
             LoadResult.Failure(CsvLoadError.Network)
         }
     }
-
-    private fun CsvDocument.toRawCsv() = RawCsv(header = header, rows = rows)
 }

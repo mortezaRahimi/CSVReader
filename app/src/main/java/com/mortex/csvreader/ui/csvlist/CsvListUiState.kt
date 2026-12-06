@@ -9,5 +9,5 @@ sealed interface CsvListUiState {
 
     data class Error(@param:StringRes val messageRes: Int, val messageArgs: List<Any> = emptyList()) : CsvListUiState
 
-    data class Content(val items: List<CsvItemUi>) : CsvListUiState
+    data class Content(val items: List<CsvItemUi>, val skippedRows: SkippedRowsUi? = null) : CsvListUiState
 }

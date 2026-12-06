@@ -53,6 +53,19 @@ class LoadCsvTableUseCaseTest {
     }
 
     @Test
+    fun `keeps the lines of skipped rows`() = testScope.runTest {
+        val repository = FakeCsvRepository(
+            LoadResult.Success(
+                RawCsv(header = listOf("name"), rows = listOf(listOf("Theo")), skippedLines = listOf(3, 8))
+            )
+        )
+
+        val result = useCase(repository).invoke() as LoadResult.Success
+
+        assertThat(result.value.skippedLines).containsExactly(3, 8).inOrder()
+    }
+
+    @Test
     fun `passes network error through unchanged`() = testScope.runTest {
         assertFailurePassesThrough(CsvLoadError.Network)
     }

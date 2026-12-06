@@ -3,6 +3,7 @@ package com.mortex.csvreader
 import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
+import android.view.WindowManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -61,6 +62,20 @@ class CsvListEndToEndTest {
     }
 
     @Test
+    fun blocksScreenshotsAndScreenRecording() {
+        serverRule.enqueueCsv(TestCsvFiles.issues)
+
+        launchApp()
+
+        scenario!!.onActivity { activity ->
+            val flags = activity.window.attributes.flags
+            assertThat(
+                flags and WindowManager.LayoutParams.FLAG_SECURE
+            ).isEqualTo(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    @Test
     fun showsSemicolonFileWithLineBreakInsideQuotesAndEmptyCells() {
         serverRule.enqueueCsv(TestCsvFiles.SEMICOLON_WITH_LINE_BREAK_AND_EMPTY_CELLS)
 
@@ -85,12 +100,24 @@ class CsvListEndToEndTest {
     }
 
     @Test
-    fun showsTheLineOfAMalformedFile() {
-        serverRule.enqueueCsv(TestCsvFiles.MALFORMED)
+    fun showsTheValidRowsAndTheLineOfASkippedRow() {
+        serverRule.enqueueCsv(TestCsvFiles.WITH_MALFORMED_ROW)
 
         launchApp()
 
-        composeRule.onNodeWithText(context.getString(R.string.error_malformed_file, 3)).assertIsDisplayed()
+        composeRule.onNodeWithText("Anna").assertIsDisplayed()
+        composeRule.onNodeWithText("Bram").assertIsDisplayed()
+        composeRule.onNodeWithText(context.resources.getQuantityString(R.plurals.skipped_rows, 1, 1, "3"))
+            .assertIsDisplayed()
+    }
+
+    @Test
+    fun showsTheLineOfAFileWithoutValidRows() {
+        serverRule.enqueueCsv(TestCsvFiles.WITHOUT_VALID_ROWS)
+
+        launchApp()
+
+        composeRule.onNodeWithText(context.getString(R.string.error_malformed_file, 2)).assertIsDisplayed()
     }
 
     @OptIn(ExperimentalTestApi::class)

@@ -138,12 +138,31 @@ class CsvRecordReaderTest {
     }
 
     @Test
-    fun `fails on character after closing quote`() {
-        val exception = assertThrows(CsvParseException::class.java) {
-            records("a\n\"b\"c")
-        }
+    fun `marks record with character after closing quote as malformed and continues on the next line`() {
+        val recordReader = CsvRecordReader(StringReader("a\n\"b\"c,d\r\ne"), ',')
 
-        assertThat(exception.line).isEqualTo(2)
+        assertThat(recordReader.nextRecord()).containsExactly("a")
+        assertThat(recordReader.isMalformed).isFalse()
+
+        recordReader.nextRecord()
+        assertThat(recordReader.isMalformed).isTrue()
+        assertThat(recordReader.recordStartLine).isEqualTo(2)
+
+        assertThat(recordReader.nextRecord()).containsExactly("e")
+        assertThat(recordReader.isMalformed).isFalse()
+        assertThat(recordReader.recordStartLine).isEqualTo(3)
+        assertThat(recordReader.nextRecord()).isNull()
+    }
+
+    @Test
+    fun `marks malformed last record without line break`() {
+        val recordReader = CsvRecordReader(StringReader("a\n\"b\"c"), ',')
+
+        recordReader.nextRecord()
+        recordReader.nextRecord()
+
+        assertThat(recordReader.isMalformed).isTrue()
+        assertThat(recordReader.nextRecord()).isNull()
     }
 
     private fun records(input: String, delimiter: Char = ','): List<List<String>> {

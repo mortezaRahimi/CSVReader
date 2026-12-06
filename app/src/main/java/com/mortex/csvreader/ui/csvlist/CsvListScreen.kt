@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -59,13 +63,17 @@ fun CsvListScreen(state: CsvListUiState, onRetry: () -> Unit, modifier: Modifier
                 ErrorContent(state = state, onRetry = onRetry)
             }
 
-            is CsvListUiState.Content -> CsvItemList(items = state.items, contentPadding = innerPadding)
+            is CsvListUiState.Content -> CsvItemList(
+                items = state.items,
+                skippedRows = state.skippedRows,
+                contentPadding = innerPadding
+            )
         }
     }
 }
 
 @Composable
-private fun CsvItemList(items: List<CsvItemUi>, contentPadding: PaddingValues) {
+private fun CsvItemList(items: List<CsvItemUi>, skippedRows: SkippedRowsUi?, contentPadding: PaddingValues) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag(CsvListTestTags.LIST),
         contentPadding = PaddingValues(
@@ -76,9 +84,36 @@ private fun CsvItemList(items: List<CsvItemUi>, contentPadding: PaddingValues) {
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (skippedRows != null) {
+            item(key = SKIPPED_ROWS_KEY) { SkippedRowsNotice(skippedRows) }
+        }
         items(items = items, key = CsvItemUi::id) { item -> CsvItemCard(item) }
     }
 }
+
+@Composable
+private fun SkippedRowsNotice(skippedRows: SkippedRowsUi) {
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag(CsvListTestTags.SKIPPED_ROWS),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
+    ) {
+        Text(
+            text = pluralStringResource(
+                R.plurals.skipped_rows,
+                skippedRows.count,
+                skippedRows.count,
+                skippedRows.lines
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(16.dp)
+        )
+    }
+}
+
+private const val SKIPPED_ROWS_KEY = "skipped_rows"
 
 @Composable
 private fun ErrorContent(state: CsvListUiState.Error, onRetry: () -> Unit) {

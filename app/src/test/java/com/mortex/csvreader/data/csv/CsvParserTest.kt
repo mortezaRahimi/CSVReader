@@ -89,21 +89,67 @@ class CsvParserTest {
     }
 
     @Test
-    fun `fails when a row has fewer fields than the header`() {
-        val exception = assertThrows(CsvParseException::class.java) {
-            parse("a,b,c\n1,2,3\n4,5")
-        }
+    fun `skips a row with fewer fields than the header and keeps the valid rows`() {
+        val document = parse("a,b,c\n1,2,3\n4,5\n6,7,8")
 
-        assertThat(exception.line).isEqualTo(3)
+        assertThat(document.rows).containsExactly(listOf("1", "2", "3"), listOf("6", "7", "8")).inOrder()
+        assertThat(document.skippedLines).containsExactly(3)
     }
 
     @Test
-    fun `fails when a row has more fields than the header`() {
+    fun `skips a row with more fields than the header`() {
+        val document = parse("a,b\n1,2,3\n4,5")
+
+        assertThat(document.rows).containsExactly(listOf("4", "5"))
+        assertThat(document.skippedLines).containsExactly(2)
+    }
+
+    @Test
+    fun `skips a row with a character after a closing quote`() {
+        val document = parse("a,b\n\"1\"x,2\n3,4")
+
+        assertThat(document.rows).containsExactly(listOf("3", "4"))
+        assertThat(document.skippedLines).containsExactly(2)
+    }
+
+    @Test
+    fun `reports every skipped line in order`() {
+        val document = parse("a,b\n1\n2,3\n4,5,6\n\"7\nx\"\n8,9")
+
+        assertThat(document.rows).containsExactly(listOf("2", "3"), listOf("8", "9")).inOrder()
+        assertThat(document.skippedLines).containsExactly(2, 4, 5).inOrder()
+    }
+
+    @Test
+    fun `reports no skipped lines for a valid file`() {
+        assertThat(parse("a,b\n1,2").skippedLines).isEmpty()
+    }
+
+    @Test
+    fun `fails with the first line when no row matches the header`() {
         val exception = assertThrows(CsvParseException::class.java) {
-            parse("a,b\n1,2,3")
+            parse("a,b\n1\n2,3,4")
         }
 
         assertThat(exception.line).isEqualTo(2)
+    }
+
+    @Test
+    fun `fails when the header is malformed`() {
+        val exception = assertThrows(CsvParseException::class.java) {
+            parse("\"a\"x,b\n1,2")
+        }
+
+        assertThat(exception.line).isEqualTo(1)
+    }
+
+    @Test
+    fun `fails on an unterminated quoted field`() {
+        val exception = assertThrows(CsvParseException::class.java) {
+            parse("a,b\n1,2\n\"3,4\n5,6")
+        }
+
+        assertThat(exception.line).isEqualTo(3)
     }
 
     @Test

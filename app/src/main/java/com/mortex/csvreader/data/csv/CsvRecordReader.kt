@@ -18,12 +18,16 @@ internal class CsvRecordReader(private val reader: Reader, private val delimiter
     var recordStartLine = 1
         private set
 
+    var isMalformed = false
+        private set
+
     fun nextRecord(): List<String>? {
         val fields = ArrayList<String>()
         var state = State.FIELD_START
         var hasContent = false
         var quoteStartLine = line
         recordStartLine = line
+        isMalformed = false
 
         while (true) {
             val code = read()
@@ -97,7 +101,12 @@ internal class CsvRecordReader(private val reader: Reader, private val delimiter
                         return fields
                     }
 
-                    else -> throw CsvParseException(line, "Unexpected character '$char' after closing quote")
+                    else -> {
+                        skipRestOfLine()
+                        field.setLength(0)
+                        isMalformed = true
+                        return fields
+                    }
                 }
             }
         }
@@ -119,6 +128,18 @@ internal class CsvRecordReader(private val reader: Reader, private val delimiter
                 if (char == BYTE_ORDER_MARK) continue
             }
             if (!skip) return char.code
+        }
+    }
+
+    private fun skipRestOfLine() {
+        while (true) {
+            val code = read()
+            if (code == END_OF_INPUT) return
+            val char = code.toChar()
+            if (char == CARRIAGE_RETURN || char == LINE_FEED) {
+                endLine(char)
+                return
+            }
         }
     }
 
