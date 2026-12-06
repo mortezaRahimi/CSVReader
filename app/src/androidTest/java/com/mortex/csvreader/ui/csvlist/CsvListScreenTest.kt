@@ -72,6 +72,22 @@ class CsvListScreenTest {
     }
 
     @Test
+    fun showsSkippedRowsNoticeAboveTheItems() {
+        setScreen(CsvListUiState.Content(listOf(theo), skippedRows = SkippedRowsUi(count = 2, lines = "3, 14")))
+
+        val notice = context.resources.getQuantityString(R.plurals.skipped_rows, 2, 2, "3, 14")
+        composeRule.onNodeWithText(notice).assertIsDisplayed()
+        composeRule.onNodeWithText("Theo").assertIsDisplayed()
+    }
+
+    @Test
+    fun hidesSkippedRowsNoticeWhenNoRowsWereSkipped() {
+        setScreen(CsvListUiState.Content(listOf(theo)))
+
+        composeRule.onNodeWithTag(CsvListTestTags.SKIPPED_ROWS).assertDoesNotExist()
+    }
+
+    @Test
     fun keepsEmptyAvatarWhenImageFailsToLoad() {
         setScreen(CsvListUiState.Content(listOf(theo.copy(imageUrl = "https://unreachable.invalid/avatar.png"))))
 

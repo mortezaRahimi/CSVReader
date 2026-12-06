@@ -185,6 +185,38 @@ class CsvListUiMapperTest {
     }
 
     @Test
+    fun `has no skipped rows notice when no rows were skipped`() {
+        val table =
+            CsvTable(columns = listOf(Column("name", ColumnType.TEXT)), rows = listOf(listOf(CellValue.Text("a"))))
+
+        assertThat((mapper.toUiState(table, Locale.US) as CsvListUiState.Content).skippedRows).isNull()
+    }
+
+    @Test
+    fun `lists the lines of skipped rows`() {
+        val table = CsvTable(
+            columns = listOf(Column("name", ColumnType.TEXT)),
+            rows = listOf(listOf(CellValue.Text("a"))),
+            skippedLines = listOf(3, 14)
+        )
+
+        assertThat((mapper.toUiState(table, Locale.US) as CsvListUiState.Content).skippedRows)
+            .isEqualTo(SkippedRowsUi(count = 2, lines = "3, 14"))
+    }
+
+    @Test
+    fun `lists only the first five lines when many rows were skipped`() {
+        val table = CsvTable(
+            columns = listOf(Column("name", ColumnType.TEXT)),
+            rows = listOf(listOf(CellValue.Text("a"))),
+            skippedLines = listOf(2, 3, 4, 5, 6, 7, 8)
+        )
+
+        assertThat((mapper.toUiState(table, Locale.US) as CsvListUiState.Content).skippedRows)
+            .isEqualTo(SkippedRowsUi(count = 7, lines = "2, 3, 4, 5, 6, …"))
+    }
+
+    @Test
     fun `maps a table without rows to empty state`() {
         val table = CsvTable(columns = listOf(Column("name", ColumnType.TEXT)), rows = emptyList())
 

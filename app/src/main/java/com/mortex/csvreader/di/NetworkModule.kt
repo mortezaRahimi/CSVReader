@@ -15,7 +15,7 @@ import okhttp3.OkHttpClient
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val CSV_FILE_URL = "https://raw.githubusercontent.com/RabobankDev/AssignmentCSV/main/issues.csv"
+    private const val CSV_FILE_URL = "https://raw.githubusercontent.com/mortezaRahimi/CSVReader/refs/heads/main/app/src/test/resources/issues.csv"
     private const val CONNECT_TIMEOUT_SECONDS = 15L
     private const val READ_TIMEOUT_SECONDS = 30L
 

@@ -15,7 +15,8 @@ class LoadCsvTableUseCase @Inject constructor(
     suspend operator fun invoke(): LoadResult<CsvTable> = when (val result = repository.loadCsv()) {
         is LoadResult.Success -> {
             val raw = result.value
-            LoadResult.Success(withContext(conversionDispatcher) { converter.convert(raw.header, raw.rows) })
+            val table = withContext(conversionDispatcher) { converter.convert(raw.header, raw.rows) }
+            LoadResult.Success(table.copy(skippedLines = raw.skippedLines))
         }
 
         is LoadResult.Failure -> result

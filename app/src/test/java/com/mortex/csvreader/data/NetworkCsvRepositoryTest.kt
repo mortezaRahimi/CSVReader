@@ -102,10 +102,21 @@ class NetworkCsvRepositoryTest {
     }
 
     @Test
-    fun `returns malformed file with line of the parse error`() = runTest {
+    fun `returns the valid rows with the lines of skipped rows`() = runTest {
         server.enqueue(MockResponse.Builder().body("a,b\n1,2\n3").build())
 
-        assertThat(repository().loadCsv()).isEqualTo(LoadResult.Failure(CsvLoadError.MalformedFile(line = 3)))
+        assertThat(repository().loadCsv()).isEqualTo(
+            LoadResult.Success(
+                RawCsv(header = listOf("a", "b"), rows = listOf(listOf("1", "2")), skippedLines = listOf(3))
+            )
+        )
+    }
+
+    @Test
+    fun `returns malformed file with the first line when no row matches the header`() = runTest {
+        server.enqueue(MockResponse.Builder().body("a,b\n1,2,3\n4").build())
+
+        assertThat(repository().loadCsv()).isEqualTo(LoadResult.Failure(CsvLoadError.MalformedFile(line = 2)))
     }
 
     @Test

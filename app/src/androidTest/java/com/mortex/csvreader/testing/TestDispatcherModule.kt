@@ -1,6 +1,7 @@
 package com.mortex.csvreader.testing
 
 import androidx.test.espresso.idling.concurrent.IdlingThreadPoolExecutor
+import com.mortex.csvreader.data.IoDispatcher
 import com.mortex.csvreader.di.DispatcherModule
 import com.mortex.csvreader.domain.DefaultDispatcher
 import dagger.Module
@@ -32,4 +33,8 @@ object TestDispatcherModule {
     @Provides
     @DefaultDispatcher
     fun provideDefaultDispatcher(): CoroutineDispatcher = idlingDefaultDispatcher
+
+    @Provides
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = idlingDefaultDispatcher
 }

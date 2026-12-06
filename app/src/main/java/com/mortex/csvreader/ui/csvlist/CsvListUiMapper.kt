@@ -31,13 +31,22 @@ class CsvListUiMapper @Inject constructor() {
                 }
             )
         }
-        return CsvListUiState.Content(items)
+        return CsvListUiState.Content(items, skippedRows(table.skippedLines))
     }
 
     fun toErrorState(error: CsvLoadError): CsvListUiState.Error = when (error) {
         CsvLoadError.Network -> CsvListUiState.Error(R.string.error_network)
         is CsvLoadError.Server -> CsvListUiState.Error(R.string.error_server, listOf(error.statusCode))
         is CsvLoadError.MalformedFile -> CsvListUiState.Error(R.string.error_malformed_file, listOf(error.line))
+    }
+
+    private fun skippedRows(lines: List<Int>): SkippedRowsUi? {
+        if (lines.isEmpty()) return null
+        val listed = lines.take(MAX_LISTED_LINES).joinToString(separator = ", ")
+        return SkippedRowsUi(
+            count = lines.size,
+            lines = if (lines.size > MAX_LISTED_LINES) "$listed, …" else listed
+        )
     }
 
     private fun cellFormatter(table: CsvTable, columnIndex: Int, formats: LocaleFormats): (CellValue) -> String {
@@ -66,5 +75,6 @@ class CsvListUiMapper @Inject constructor() {
 
     private companion object {
         const val EMPTY_VALUE = "—"
+        const val MAX_LISTED_LINES = 5
     }
 }

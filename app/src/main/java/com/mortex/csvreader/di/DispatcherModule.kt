@@ -1,5 +1,6 @@
 package com.mortex.csvreader.di
 
+import com.mortex.csvreader.data.IoDispatcher
 import com.mortex.csvreader.domain.DefaultDispatcher
 import dagger.Module
 import dagger.Provides
@@ -15,4 +16,8 @@ object DispatcherModule {
     @Provides
     @DefaultDispatcher
     fun provideDefaultDispatcher(): CoroutineDispatcher = Dispatchers.Default
+
+    @Provides
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 }

@@ -11,5 +11,7 @@ object TestCsvFiles {
     const val SEMICOLON_WITH_LINE_BREAK_AND_EMPTY_CELLS =
         "Name;Note;Count\r\nAnna;\"first line\nsecond line\";7\r\nBram;;\r\n"
 
-    const val MALFORMED = "a,b\n1,2\n3"
+    const val WITH_MALFORMED_ROW = "Name,City\nAnna,Utrecht\nBroken\nBram,Delft"
+
+    const val WITHOUT_VALID_ROWS = "a,b\n1\n2,3,4"
 }

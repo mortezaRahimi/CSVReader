@@ -11,19 +11,24 @@ class CsvParser @Inject constructor() {
         val delimiter = CsvDelimiterDetector.detect(input.peek(DELIMITER_SAMPLE_LENGTH))
         val recordReader = CsvRecordReader(input, delimiter)
 
-        val header = recordReader.nextRecord() ?: return CsvDocument(header = emptyList(), rows = emptyList())
+        val header = recordReader.nextRecord()
+            ?: return CsvDocument(header = emptyList(), rows = emptyList(), skippedLines = emptyList())
+        if (recordReader.isMalformed) throw CsvParseException(recordReader.recordStartLine, "Malformed header")
+
         val rows = ArrayList<List<String>>()
+        val skippedLines = ArrayList<Int>()
         while (true) {
             val record = recordReader.nextRecord() ?: break
-            if (record.size != header.size) {
-                throw CsvParseException(
-                    recordReader.recordStartLine,
-                    "Expected ${header.size} fields but found ${record.size}"
-                )
+            if (recordReader.isMalformed || record.size != header.size) {
+                skippedLines += recordReader.recordStartLine
+            } else {
+                rows += record
             }
-            rows += record
         }
-        return CsvDocument(header, rows)
+        if (rows.isEmpty() && skippedLines.isNotEmpty()) {
+            throw CsvParseException(skippedLines.first(), "No row matches the header")
+        }
+        return CsvDocument(header, rows, skippedLines)
     }
 
     private fun BufferedReader.peek(length: Int): String {
