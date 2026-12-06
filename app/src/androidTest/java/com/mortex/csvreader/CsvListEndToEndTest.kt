@@ -62,16 +62,14 @@ class CsvListEndToEndTest {
     }
 
     @Test
-    fun blocksScreenshotsAndScreenRecording() {
+    fun blocksScreenshotsAndScreenRecordingOnlyInReleaseBuilds() {
         serverRule.enqueueCsv(TestCsvFiles.issues)
 
         launchApp()
 
         scenario!!.onActivity { activity ->
-            val flags = activity.window.attributes.flags
-            assertThat(
-                flags and WindowManager.LayoutParams.FLAG_SECURE
-            ).isEqualTo(WindowManager.LayoutParams.FLAG_SECURE)
+            val isSecure = activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
+            assertThat(isSecure).isEqualTo(!BuildConfig.DEBUG)
         }
     }
 
